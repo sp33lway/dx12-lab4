@@ -10,7 +10,7 @@ struct Vertex {
   XMFLOAT3 Normal;
 };
 
-struct ObjectConstants {  // константный буфер, как в шейдере
+struct ObjectConstants {  // РєРѕРЅСЃС‚Р°РЅС‚РЅС‹Р№ Р±СѓС„РµСЂ, РєР°Рє РІ С€РµР№РґРµСЂРµ
   XMFLOAT4X4 World = MathHelper::Identity4x4();
   XMFLOAT4X4 WorldInvTranspose = MathHelper::Identity4x4();
   XMFLOAT4X4 WorldViewProj = MathHelper::Identity4x4();
@@ -140,7 +140,7 @@ void BoxApp::OnResize() {
   D3DApp::OnResize();
 
   XMMATRIX P = XMMatrixPerspectiveFovLH(0.25f * XM_PI, AspectRatio(), 1.0f,
-                                        1000.0f);  // Projection: перспектива
+                                        1000.0f);  // Projection: РїРµСЂСЃРїРµРєС‚РёРІР°
   XMStoreFloat4x4(&mProj, P);
 }
 
@@ -153,18 +153,18 @@ void BoxApp::Update(const GameTimer& gt) {
   XMVECTOR target = XMVectorZero();
   XMVECTOR up = XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f);
   XMMATRIX view =
-      XMMatrixLookAtLH(pos, target, up);  // View: камера смотрит в центр
+      XMMatrixLookAtLH(pos, target, up);  // View: РєР°РјРµСЂР° СЃРјРѕС‚СЂРёС‚ РІ С†РµРЅС‚СЂ
 
   float t = gt.TotalTime();
   XMMATRIX world =
       XMMatrixRotationY(0.6f * t) *
-      XMMatrixRotationX(0.3f * t);  // World: вращение куба от времени
+      XMMatrixRotationX(0.3f * t);  // World: РІСЂР°С‰РµРЅРёРµ РєСѓР±Р° РѕС‚ РІСЂРµРјРµРЅРё
   XMMATRIX proj = XMLoadFloat4x4(&mProj);
   XMMATRIX worldViewProj = world * view * proj;
 
   ObjectConstants c;
   XMStoreFloat4x4(&c.World,
-                  XMMatrixTranspose(world));  // транспонирование для HLSL
+                  XMMatrixTranspose(world));  // С‚СЂР°РЅСЃРїРѕРЅРёСЂРѕРІР°РЅРёРµ РґР»СЏ HLSL
   XMStoreFloat4x4(&c.WorldInvTranspose,
                   XMMatrixTranspose(MathHelper::InverseTranspose(world)));
   XMStoreFloat4x4(&c.WorldViewProj, XMMatrixTranspose(worldViewProj));
@@ -172,14 +172,14 @@ void BoxApp::Update(const GameTimer& gt) {
   c.EyePosW = XMFLOAT3(x, y, z);
 
   XMVECTOR lightDir = XMVector3Normalize(
-      XMVectorSet(-0.5f, -1.0f, 0.7f, 0.0f));  // параметры света
+      XMVectorSet(-0.5f, -1.0f, 0.7f, 0.0f));  // РїР°СЂР°РјРµС‚СЂС‹ СЃРІРµС‚Р°
   XMStoreFloat3(&c.LightDir, lightDir);
   c.LightColor = XMFLOAT3(1.0f, 1.0f, 0.95f);
   c.AmbientColor = XMFLOAT3(0.15f, 0.15f, 0.2f);
   c.SpecularPower = 32.0f;
   c.SpecularStrength = 0.6f;
 
-  mObjectCB->CopyData(0, c);  // запись в константный буфер
+  mObjectCB->CopyData(0, c);  // Р·Р°РїРёСЃСЊ РІ РєРѕРЅСЃС‚Р°РЅС‚РЅС‹Р№ Р±СѓС„РµСЂ
 }
 
 void BoxApp::Draw(const GameTimer& gt) {
@@ -190,13 +190,13 @@ void BoxApp::Draw(const GameTimer& gt) {
   mCommandList->RSSetScissorRects(1, &mScissorRect);
 
   auto toRenderTarget =
-      CD3DX12_RESOURCE_BARRIER::Transition(  // барьер PRESENT -> RENDER_TARGET
+      CD3DX12_RESOURCE_BARRIER::Transition(  // Р±Р°СЂСЊРµСЂ PRESENT -> RENDER_TARGET
           CurrentBackBuffer(), D3D12_RESOURCE_STATE_PRESENT,
           D3D12_RESOURCE_STATE_RENDER_TARGET);
   mCommandList->ResourceBarrier(1, &toRenderTarget);
 
   mCommandList->ClearRenderTargetView(
-      CurrentBackBufferView(),  // очистка цвета и глубины
+      CurrentBackBufferView(),  // РѕС‡РёСЃС‚РєР° С†РІРµС‚Р° Рё РіР»СѓР±РёРЅС‹
       Colors::LightSteelBlue, 0, nullptr);
   mCommandList->ClearDepthStencilView(
       DepthStencilView(), D3D12_CLEAR_FLAG_DEPTH | D3D12_CLEAR_FLAG_STENCIL,
@@ -208,23 +208,23 @@ void BoxApp::Draw(const GameTimer& gt) {
 
   ID3D12DescriptorHeap* descriptorHeaps[] = {mCbvHeap.Get()};
   mCommandList->SetDescriptorHeaps(_countof(descriptorHeaps),
-                                   descriptorHeaps);  // куча дескрипторов
+                                   descriptorHeaps);  // РєСѓС‡Р° РґРµСЃРєСЂРёРїС‚РѕСЂРѕРІ
 
   mCommandList->SetGraphicsRootSignature(
       mRootSignature.Get());  // root signature
 
   mCommandList->IASetVertexBuffers(
-      0, 1, &mVbv);  // Input Assembler: буферы и топология
+      0, 1, &mVbv);  // Input Assembler: Р±СѓС„РµСЂС‹ Рё С‚РѕРїРѕР»РѕРіРёСЏ
   mCommandList->IASetIndexBuffer(&mIbv);
   mCommandList->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 
-  mCommandList->SetGraphicsRootDescriptorTable(  // привязка CBV к b0
+  mCommandList->SetGraphicsRootDescriptorTable(  // РїСЂРёРІСЏР·РєР° CBV Рє b0
       0, mCbvHeap->GetGPUDescriptorHandleForHeapStart());
 
   mCommandList->DrawIndexedInstanced(mIndexCount, 1, 0, 0, 0);
 
   auto toPresent =
-      CD3DX12_RESOURCE_BARRIER::Transition(  // барьер RENDER_TARGET -> PRESENT
+      CD3DX12_RESOURCE_BARRIER::Transition(  // Р±Р°СЂСЊРµСЂ RENDER_TARGET -> PRESENT
           CurrentBackBuffer(), D3D12_RESOURCE_STATE_RENDER_TARGET,
           D3D12_RESOURCE_STATE_PRESENT);
   mCommandList->ResourceBarrier(1, &toPresent);
@@ -249,7 +249,7 @@ void BoxApp::OnMouseDown(WPARAM btnState, int x, int y) {
 void BoxApp::OnMouseUp(WPARAM btnState, int x, int y) { ReleaseCapture(); }
 
 void BoxApp::OnMouseMove(WPARAM btnState, int x,
-                         int y) {  // камера мышью: ЛКМ вращение, ПКМ зум
+                         int y) {  // РєР°РјРµСЂР° РјС‹С€СЊСЋ: Р›РљРњ РІСЂР°С‰РµРЅРёРµ, РџРљРњ Р·СѓРј
   if ((btnState & MK_LBUTTON) != 0) {
     float dx =
         XMConvertToRadians(0.25f * static_cast<float>(x - mLastMousePos.x));
@@ -275,7 +275,7 @@ void BoxApp::BuildDescriptorHeaps() {
   D3D12_DESCRIPTOR_HEAP_DESC cbvHeapDesc;
   cbvHeapDesc.NumDescriptors = 1;
   cbvHeapDesc.Type =
-      D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;  // куча CBV_SRV_UAV,
+      D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;  // РєСѓС‡Р° CBV_SRV_UAV,
                                                // shader-visible
   cbvHeapDesc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
   cbvHeapDesc.NodeMask = 0;
@@ -286,7 +286,7 @@ void BoxApp::BuildDescriptorHeaps() {
 
 void BoxApp::BuildConstantBuffers() {
   mObjectCB = std::make_unique<UploadBuffer<ObjectConstants>>(
-      md3dDevice.Get(),  // константный буфер в UPLOAD
+      md3dDevice.Get(),  // РєРѕРЅСЃС‚Р°РЅС‚РЅС‹Р№ Р±СѓС„РµСЂ РІ UPLOAD
       1, true);
 
   D3D12_CONSTANT_BUFFER_VIEW_DESC cbvDesc;
@@ -294,7 +294,7 @@ void BoxApp::BuildConstantBuffers() {
   cbvDesc.SizeInBytes =
       d3dUtil::CalcConstantBufferByteSize(sizeof(ObjectConstants));
 
-  md3dDevice->CreateConstantBufferView(  // дескриптор CBV
+  md3dDevice->CreateConstantBufferView(  // РґРµСЃРєСЂРёРїС‚РѕСЂ CBV
       &cbvDesc, mCbvHeap->GetCPUDescriptorHandleForHeapStart());
 }
 
@@ -304,7 +304,7 @@ void BoxApp::BuildRootSignature() {
 
   CD3DX12_ROOT_PARAMETER slotRootParameter[1];
   slotRootParameter[0].InitAsDescriptorTable(
-      1, &cbvTable);  // root signature: таблица с CBV в b0
+      1, &cbvTable);  // root signature: С‚Р°Р±Р»РёС†Р° СЃ CBV РІ b0
 
   CD3DX12_ROOT_SIGNATURE_DESC rootSigDesc(
       1, slotRootParameter, 0, nullptr,
@@ -329,11 +329,11 @@ void BoxApp::BuildRootSignature() {
 void BoxApp::BuildShadersAndInputLayout() {
   std::wstring shaderPath = ExeDir() + L"Shaders\\color.hlsl";
   mvsByteCode = d3dUtil::CompileShader(shaderPath, nullptr, "VS",
-                                       "vs_5_0");  // компиляция VS и PS
+                                       "vs_5_0");  // РєРѕРјРїРёР»СЏС†РёСЏ VS Рё PS
   mpsByteCode = d3dUtil::CompileShader(shaderPath, nullptr, "PS", "ps_5_0");
 
   mInputLayout = {
-      // input layout: позиция + нормаль
+      // input layout: РїРѕР·РёС†РёСЏ + РЅРѕСЂРјР°Р»СЊ
       {"POSITION", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 0,
        D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, 0},
       {"NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, 0, 12,
@@ -344,7 +344,7 @@ void BoxApp::BuildShadersAndInputLayout() {
 void BoxApp::BuildBoxGeometry() {
   const float s = 1.0f;
   std::array<Vertex, 24> vertices = {
-      // 24 вершины: у каждой грани своя нормаль
+      // 24 РІРµСЂС€РёРЅС‹: Сѓ РєР°Р¶РґРѕР№ РіСЂР°РЅРё СЃРІРѕСЏ РЅРѕСЂРјР°Р»СЊ
       Vertex{XMFLOAT3(-s, -s, -s), XMFLOAT3(0, 0, -1)},
       Vertex{XMFLOAT3(-s, +s, -s), XMFLOAT3(0, 0, -1)},
       Vertex{XMFLOAT3(+s, +s, -s), XMFLOAT3(0, 0, -1)},
@@ -371,7 +371,7 @@ void BoxApp::BuildBoxGeometry() {
       Vertex{XMFLOAT3(+s, -s, +s), XMFLOAT3(1, 0, 0)},
   };
 
-  std::array<std::uint16_t, 36> indices;  // 36 индексов, triangle list
+  std::array<std::uint16_t, 36> indices;  // 36 РёРЅРґРµРєСЃРѕРІ, triangle list
   for (std::uint16_t f = 0; f < 6; ++f) {
     std::uint16_t b = f * 4;
     std::uint16_t* i = &indices[f * 6];
@@ -387,7 +387,7 @@ void BoxApp::BuildBoxGeometry() {
   const UINT ibByteSize = (UINT)indices.size() * sizeof(std::uint16_t);
 
   mVertexBuffer =
-      d3dUtil::CreateDefaultBuffer(  // вершины и индексы в DEFAULT через UPLOAD
+      d3dUtil::CreateDefaultBuffer(  // РІРµСЂС€РёРЅС‹ Рё РёРЅРґРµРєСЃС‹ РІ DEFAULT С‡РµСЂРµР· UPLOAD
           md3dDevice.Get(), mCommandList.Get(), vertices.data(), vbByteSize,
           mVertexBufferUploader);
   mIndexBuffer = d3dUtil::CreateDefaultBuffer(
@@ -405,7 +405,7 @@ void BoxApp::BuildBoxGeometry() {
   mIndexCount = (UINT)indices.size();
 }
 
-void BoxApp::BuildPSO() {  // PSO: всё состояние конвейера
+void BoxApp::BuildPSO() {  // PSO: РІСЃС‘ СЃРѕСЃС‚РѕСЏРЅРёРµ РєРѕРЅРІРµР№РµСЂР°
   D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc;
   ZeroMemory(&psoDesc, sizeof(D3D12_GRAPHICS_PIPELINE_STATE_DESC));
 
@@ -416,7 +416,7 @@ void BoxApp::BuildPSO() {  // PSO: всё состояние конвейера
   psoDesc.PS = {reinterpret_cast<BYTE*>(mpsByteCode->GetBufferPointer()),
                 mpsByteCode->GetBufferSize()};
   psoDesc.RasterizerState = CD3DX12_RASTERIZER_DESC(
-      D3D12_DEFAULT);  // растеризатор, блендинг, тест глубины
+      D3D12_DEFAULT);  // СЂР°СЃС‚РµСЂРёР·Р°С‚РѕСЂ, Р±Р»РµРЅРґРёРЅРі, С‚РµСЃС‚ РіР»СѓР±РёРЅС‹
   psoDesc.BlendState = CD3DX12_BLEND_DESC(D3D12_DEFAULT);
   psoDesc.DepthStencilState = CD3DX12_DEPTH_STENCIL_DESC(D3D12_DEFAULT);
   psoDesc.SampleMask = UINT_MAX;
@@ -428,5 +428,5 @@ void BoxApp::BuildPSO() {  // PSO: всё состояние конвейера
   psoDesc.DSVFormat = mDepthStencilFormat;
 
   ThrowIfFailed(md3dDevice->CreateGraphicsPipelineState(
-      &psoDesc, IID_PPV_ARGS(&mPSO)));  // создание PSO
+      &psoDesc, IID_PPV_ARGS(&mPSO)));  // СЃРѕР·РґР°РЅРёРµ PSO
 }
