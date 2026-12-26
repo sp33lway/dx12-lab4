@@ -24,8 +24,6 @@ if(MSVC)
     target_compile_options(${PROJECT_NAME} PRIVATE /W3 /MP /utf-8)
 endif()
 
-# Shaders are compiled at runtime from "Shaders/...", so copy them next to the exe
-# and run the program from there.
 add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_directory
             ${CMAKE_SOURCE_DIR}/Shaders $<TARGET_FILE_DIR:${PROJECT_NAME}>/Shaders)
